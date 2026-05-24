@@ -38,7 +38,7 @@ public class CatalogoController {
         Optional<Catalogo> catalogo = catalogoService.obtenerCatalogoPorId(idCatalogo);
 
         if (catalogo.isPresent()) {
-            return ResponseEntity.ok(catalogo.get());
+            return ResponseEntity.status(200).body(catalogo.get());
         }
 
         return ResponseEntity.status(404).body("Catálogo no encontrado");

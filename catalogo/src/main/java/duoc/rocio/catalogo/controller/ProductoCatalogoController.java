@@ -25,10 +25,10 @@ public class ProductoCatalogoController {
         List<ProductoCatalogo> productos = productoCatalogoService.obtenerProductosPorCatalogo(idCatalogo);
 
         if (productos.isEmpty()) {
-            return ResponseEntity.ok("El catálogo no contiene productos");
+            return ResponseEntity.status(200).body("El catálogo no contiene productos");
         }
 
-        return ResponseEntity.ok(productos);
+        return ResponseEntity.status(200).body(productos);
     }
 
     // Obtiene los productos visibles para clientes
@@ -38,10 +38,10 @@ public class ProductoCatalogoController {
         List<ProductoCatalogo> productos = productoCatalogoService.obtenerProductosVisibles(idCatalogo);
 
         if (productos.isEmpty()) {
-            return ResponseEntity.ok("No existen productos visibles en el catálogo");
+            return ResponseEntity.status(200).body("No existen productos visibles en el catálogo");
         }
 
-        return ResponseEntity.ok(productos);
+        return ResponseEntity.status(200).body(productos);
     }
 
     // Obtener producto por id dentro de un catálogo
@@ -65,10 +65,10 @@ public class ProductoCatalogoController {
         List<ProductoCatalogo> productos = productoCatalogoService.buscarPorNombre(idCatalogo, nombre);
 
         if (productos.isEmpty()) {
-            return ResponseEntity.ok("No se encontraron productos con ese nombre");
+            return ResponseEntity.status(200).body("No se encontraron productos con ese nombre");
         }
 
-        return ResponseEntity.ok(productos);
+        return ResponseEntity.status(200).body(productos);
     }
 
     // Filtra productos visibles por categoría
@@ -78,10 +78,10 @@ public class ProductoCatalogoController {
         List<ProductoCatalogo> productos = productoCatalogoService.filtrarPorCategoria(idCatalogo, idCategoria);
 
         if (productos.isEmpty()) {
-            return ResponseEntity.ok("No existen productos visibles en esa categoría");
+            return ResponseEntity.status(200).body("No existen productos visibles en esa categoría");
         }
 
-        return ResponseEntity.ok(productos);
+        return ResponseEntity.status(200).body(productos);
     }
 
     // Filtrar productos visibles por rango de precio
@@ -91,10 +91,10 @@ public class ProductoCatalogoController {
         List<ProductoCatalogo> productos = productoCatalogoService.filtrarPorPrecio(idCatalogo, min, max);
 
         if (productos.isEmpty()) {
-            return ResponseEntity.ok("No existen productos dentro del rango de precio");
+            return ResponseEntity.status(200).body("No existen productos dentro del rango de precio");
         }
 
-        return ResponseEntity.ok(productos);
+        return ResponseEntity.status(200).body(productos);
     }
 
     // Actualizar datos de un producto

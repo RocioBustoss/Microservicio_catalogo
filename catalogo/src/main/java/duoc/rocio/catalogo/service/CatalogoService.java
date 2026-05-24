@@ -105,10 +105,10 @@ public class CatalogoService {
         catalogoRepository.save(catalogo);
 
         if (activo) {
-            return ResponseEntity.ok("Catálogo activado correctamente");
+            return ResponseEntity.status(200).body("Catálogo activado correctamente");
         }
 
-        return ResponseEntity.ok("Catálogo desactivado correctamente");
+        return ResponseEntity.status(200).body("Catálogo desactivado correctamente");
     }
 
     // Eliminar catálogo

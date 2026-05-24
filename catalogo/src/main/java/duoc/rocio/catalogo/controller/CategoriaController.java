@@ -25,10 +25,10 @@ public class CategoriaController {
         List<Categoria> categorias = categoriaService.obtenerCategorias();
 
         if (categorias.isEmpty()) {
-            return ResponseEntity.ok("No existen categorías registradas");
+            return ResponseEntity.status(200).body("No existen categorías registradas");
         }
 
-        return ResponseEntity.ok(categorias);
+        return ResponseEntity.status(200).body(categorias);
     }
 
     // Obtiene categoría por id
@@ -38,7 +38,7 @@ public class CategoriaController {
         Optional<Categoria> categoria = categoriaService.obtenerCategoriaPorId(idCategoria);
 
         if (categoria.isPresent()) {
-            return ResponseEntity.ok(categoria.get());
+            return ResponseEntity.status(200).body(categoria.get());
         }
 
         return ResponseEntity.status(404).body("Categoría no encontrada");
