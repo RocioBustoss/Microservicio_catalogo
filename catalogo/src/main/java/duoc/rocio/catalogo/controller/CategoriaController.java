@@ -20,25 +20,17 @@ public class CategoriaController {
 
     // Obtiene todas las categorías
     @GetMapping
-    public ResponseEntity<?> obtenerCategorias() {
-
-        List<Categoria> categorias = categoriaService.obtenerCategorias();
-
-        if (categorias.isEmpty()) {
-            return ResponseEntity.status(200).body("No existen categorías registradas");
-        }
-
-        return ResponseEntity.status(200).body(categorias);
+    public ResponseEntity<List<Categoria>> obtenerCategorias() {
+        return ResponseEntity.ok(categoriaService.obtenerCategorias());
     }
 
     // Obtiene categoría por id
     @GetMapping("/{idCategoria}")
     public ResponseEntity<?> obtenerCategoriaPorId(@PathVariable Long idCategoria) {
-
         Optional<Categoria> categoria = categoriaService.obtenerCategoriaPorId(idCategoria);
 
         if (categoria.isPresent()) {
-            return ResponseEntity.status(200).body(categoria.get());
+            return ResponseEntity.ok(categoria.get());
         }
 
         return ResponseEntity.status(404).body("Categoría no encontrada");
@@ -46,35 +38,41 @@ public class CategoriaController {
 
     // Busca categorías por nombre
     @GetMapping("/buscar")
-    public ResponseEntity<?> buscarPorNombre(
-            @RequestParam String nombre) {
-
-        List<Categoria> categorias = categoriaService.buscarPorNombre(nombre);
-
-        if (categorias.isEmpty()) {
-            return ResponseEntity.status(200).body("No existen categorías con el nombre solicitado");
-        }
-
-        return ResponseEntity.status(200).body(categorias);
+    public ResponseEntity<List<Categoria>> buscarPorNombre(@RequestParam String nombre) {
+        return ResponseEntity.ok(categoriaService.buscarPorNombre(nombre));
     }
 
-    // Gaurda una nueva categoría
+    // Guarda una nueva categoría
     @PostMapping
     public ResponseEntity<String> guardarCategoria(@Valid @RequestBody Categoria categoriaNueva) {
-        return categoriaService.guardarCategoria(categoriaNueva);
+        int res = categoriaService.guardarCategoria(categoriaNueva);
+
+        if (res == 0) return ResponseEntity.status(201).body("Categoría registrada correctamente");
+        if (res == 1) return ResponseEntity.status(409).body("La categoría ya existe");
+
+        return ResponseEntity.internalServerError().build();
     }
 
     // Actualiza una categoría
     @PutMapping("/{idCategoria}")
     public ResponseEntity<String> actualizarCategoria(@PathVariable Long idCategoria, @Valid @RequestBody Categoria categoriaActualizada) {
+        int res = categoriaService.actualizarCategoria(idCategoria, categoriaActualizada);
 
-        return categoriaService.actualizarCategoria(idCategoria, categoriaActualizada);
+        if (res == 0) return ResponseEntity.ok("Categoría actualizada correctamente");
+        if (res == 1) return ResponseEntity.status(404).body("Categoría no encontrada");
+        if (res == 2) return ResponseEntity.status(409).body("Ya existe otra categoría con ese nombre");
+
+        return ResponseEntity.internalServerError().build();
     }
 
     // Elimina una categoría
     @DeleteMapping("/{idCategoria}")
     public ResponseEntity<String> eliminarCategoria(@PathVariable Long idCategoria) {
+        int res = categoriaService.eliminarCategoria(idCategoria);
 
-        return categoriaService.eliminarCategoria(idCategoria);
+        if (res == 0) return ResponseEntity.ok("Categoría eliminada correctamente");
+        if (res == 1) return ResponseEntity.status(404).body("Categoría no encontrada");
+
+        return ResponseEntity.internalServerError().build();
     }
 }
