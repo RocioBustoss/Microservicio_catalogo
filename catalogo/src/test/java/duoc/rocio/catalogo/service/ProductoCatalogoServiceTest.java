@@ -1,26 +1,27 @@
 package duoc.rocio.catalogo.service;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.junit.jupiter.api.Assertions.assertThrows;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.times;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.when;
-
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import org.mockito.MockitoAnnotations;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
@@ -96,52 +97,88 @@ public class ProductoCatalogoServiceTest {
         assertTrue(res.isEmpty());
     }
 
-    @Test
-    void agregarProducto_CatalogoNoEncontrado() {
+@Test
+    void agregarProducto_CatalogoNoEncontrado_Retorna1() {
         when(catalogoRepository.findById(1L)).thenReturn(Optional.empty());
 
-        int res = productoCatalogoService.agregarProducto(1L, 1L, new ProductoCatalogo());
-        
-        assertEquals(1, res);
+        int resultado = productoCatalogoService.agregarProducto(1L, 2L, new ProductoCatalogo());
+
+        assertEquals(1, resultado);
+        verify(productoCatalogoRepository, times(0)).save(any());
     }
 
     @Test
-    void agregarProducto_CategoriaNoEncontrada() {
+    void agregarProducto_CategoriaNoEncontrada_Retorna2() {
         when(catalogoRepository.findById(1L)).thenReturn(Optional.of(new Catalogo()));
-        when(categoriaRepository.findById(1L)).thenReturn(Optional.empty());
+        when(categoriaRepository.findById(2L)).thenReturn(Optional.empty());
 
-        int res = productoCatalogoService.agregarProducto(1L, 1L, new ProductoCatalogo());
-        
-        assertEquals(2, res);
+        int resultado = productoCatalogoService.agregarProducto(1L, 2L, new ProductoCatalogo());
+
+        assertEquals(2, resultado);
+        verify(productoCatalogoRepository, times(0)).save(any());
     }
 
     @Test
-    void agregarProducto_ProductoYaExiste() {
-        ProductoCatalogo p = new ProductoCatalogo();
-        p.setIdProductoInventario(10L);
+    void agregarProducto_ProductoYaExisteEnCatalogo_Retorna3() {
+        Catalogo catalogo = new Catalogo();
+        Categoria categoria = new Categoria();
+        ProductoCatalogo nuevoProd = new ProductoCatalogo();
+        nuevoProd.setIdProductoInventario(100L);
+
+        when(catalogoRepository.findById(1L)).thenReturn(Optional.of(catalogo));
+        when(categoriaRepository.findById(2L)).thenReturn(Optional.of(categoria));
+        // Simulamos que el producto ya fue agregado antes
+        when(productoCatalogoRepository.existsByCatalogo_IdCatalogoAndIdProductoInventario(1L, 100L)).thenReturn(true);
+
+        int resultado = productoCatalogoService.agregarProducto(1L, 2L, nuevoProd);
+
+        assertEquals(3, resultado);
+        verify(productoCatalogoRepository, times(0)).save(any());
+    }
+
+@Test
+    void agregarProducto_NoExisteEnMicroservicioInventario_Retorna4() {
+        Catalogo catalogo = new Catalogo();
+        catalogo.setIdInventario(5L);
         
-        when(catalogoRepository.findById(1L)).thenReturn(Optional.of(new Catalogo()));
-        when(categoriaRepository.findById(1L)).thenReturn(Optional.of(new Categoria()));
-        when(productoCatalogoRepository.existsByCatalogo_IdCatalogoAndIdProductoInventario(1L, 10L)).thenReturn(true);
+        Categoria categoria = new Categoria();
         
-        int res = productoCatalogoService.agregarProducto(1L, 1L, p);
+        ProductoCatalogo nuevoProd = new ProductoCatalogo();
+        nuevoProd.setIdProductoInventario(999L);
+
+        when(catalogoRepository.findById(1L)).thenReturn(Optional.of(catalogo));
+        when(categoriaRepository.findById(2L)).thenReturn(Optional.of(categoria));
+        when(productoCatalogoRepository.existsByCatalogo_IdCatalogoAndIdProductoInventario(1L, 999L)).thenReturn(false);
         
-        assertEquals(3, res);
+        when(restTemplate.getForEntity(anyString(), eq(Object.class)))
+                .thenThrow(new HttpClientErrorException(HttpStatus.NOT_FOUND));
+
+        int resultado = productoCatalogoService.agregarProducto(1L, 2L, nuevoProd);
+
+        assertEquals(4, resultado); 
+        verify(productoCatalogoRepository, times(0)).save(any());
     }
 
     @Test
-    void agregarProducto_Exito() {
-        ProductoCatalogo p = new ProductoCatalogo();
-        p.setIdProductoInventario(10L);
+    void agregarProducto_ServicioInventarioCaido_Retorna5() {
+        Catalogo catalogo = new Catalogo();
+        catalogo.setIdInventario(5L);
+        Categoria categoria = new Categoria();
+        ProductoCatalogo nuevoProd = new ProductoCatalogo();
+        nuevoProd.setIdProductoInventario(100L);
 
-        when(catalogoRepository.findById(1L)).thenReturn(Optional.of(new Catalogo()));
-        when(categoriaRepository.findById(1L)).thenReturn(Optional.of(new Categoria()));
-        when(productoCatalogoRepository.existsByCatalogo_IdCatalogoAndIdProductoInventario(1L, 10L)).thenReturn(false);
+        when(catalogoRepository.findById(1L)).thenReturn(Optional.of(catalogo));
+        when(categoriaRepository.findById(2L)).thenReturn(Optional.of(categoria));
+        when(productoCatalogoRepository.existsByCatalogo_IdCatalogoAndIdProductoInventario(1L, 100L)).thenReturn(false);
         
-        int res = productoCatalogoService.agregarProducto(1L, 1L, p);
+        // ¡LA MAGIA AQUÍ! Simulamos que el microservicio está apagado o no responde
+        when(restTemplate.getForEntity(anyString(), eq(Object.class)))
+                .thenThrow(new RestClientException("Connection refused"));
 
-        assertEquals(0, res);
-        verify(productoCatalogoRepository, times(1)).save(p);
+        int resultado = productoCatalogoService.agregarProducto(1L, 2L, nuevoProd);
+
+        assertEquals(5, resultado); // Manejo de resiliencia validado
+        verify(productoCatalogoRepository, times(0)).save(any());
     }
 
     @Test

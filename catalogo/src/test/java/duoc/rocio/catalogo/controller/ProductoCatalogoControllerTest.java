@@ -1,12 +1,15 @@
 package duoc.rocio.catalogo.controller;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
-import duoc.rocio.catalogo.dto.DetalleProductoDTO;
-import duoc.rocio.catalogo.model.ProductoCatalogo;
-import duoc.rocio.catalogo.service.ProductoCatalogoService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.Optional;
 
+import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.is;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import org.mockito.Mockito;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
@@ -14,18 +17,21 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
-import java.math.BigDecimal;
-import java.util.List;
-import java.util.Optional;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
-import static org.hamcrest.Matchers.hasSize;
-import static org.hamcrest.Matchers.is;
-import static org.mockito.ArgumentMatchers.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+import duoc.rocio.catalogo.dto.DetalleProductoDTO;
+import duoc.rocio.catalogo.model.ProductoCatalogo;
+import duoc.rocio.catalogo.service.ProductoCatalogoService;
 
 @WebMvcTest(ProductoCatalogoController.class)
 @ActiveProfiles("test")
@@ -107,6 +113,7 @@ public class ProductoCatalogoControllerTest {
     }
 
 
+    
     @Test
     void agregarProducto_Exito() throws Exception {
         ProductoCatalogo nuevo = new ProductoCatalogo(null, 10L, "Nuevo", "Desc", BigDecimal.TEN, "url", true, null, null);
@@ -164,6 +171,33 @@ public class ProductoCatalogoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(nuevo)))
                 .andExpect(status().isInternalServerError());
+    }
+
+    @Test
+    void agregarProducto_ProductoNoExisteEnInventario() throws Exception {
+        ProductoCatalogo nuevo = new ProductoCatalogo(null, 999L, "Producto Falso", "Desc", BigDecimal.TEN, "url", true, null, null);
+        
+        Mockito.when(productoCatalogoService.agregarProducto(eq(1L), eq(2L), any(ProductoCatalogo.class))).thenReturn(4);
+
+        mockMvc.perform(post("/api/ecomarket/v1/catalogos/1/productos/categoria/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(nuevo)))
+                .andExpect(status().isBadRequest()) // HTTP 400
+                .andExpect(content().string("Error: El ID de producto de inventario no existe en el inventario asignado a este catálogo"));
+    }
+
+    @Test
+    void agregarProducto_ServicioInventarioCaido() throws Exception {
+        ProductoCatalogo nuevo = new ProductoCatalogo(null, 10L, "Nuevo", "Desc", BigDecimal.TEN, "url", true, null, null);
+        
+        Mockito.when(productoCatalogoService.agregarProducto(eq(1L), eq(2L), any(ProductoCatalogo.class))).thenReturn(5);
+
+
+        mockMvc.perform(post("/api/ecomarket/v1/catalogos/1/productos/categoria/2")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(nuevo)))
+                .andExpect(status().isServiceUnavailable()) // HTTP 503
+                .andExpect(content().string("No se pudo verificar el producto porque el servicio de Inventario está fuera de línea"));
     }
 
 

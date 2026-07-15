@@ -66,13 +66,24 @@ public class ProductoCatalogoService {
             return 3;
         }
 
+        try {
+            Catalogo catalogo = catalogoEncontrado.get();
+            String urlCheckStock = "http://localhost:8081/api/ecomarket/v1/productos/inventario/" + catalogo.getIdInventario() + "/producto/" + productoNuevo.getIdProductoInventario();
+            
+            restTemplate.getForEntity(urlCheckStock, Object.class);
+            
+        } catch (HttpClientErrorException.NotFound e) {
+            return 4; 
+        } catch (RestClientException e) {
+            return 5; 
+        }
+
         productoNuevo.setCatalogo(catalogoEncontrado.get());
         productoNuevo.setCategoria(categoriaEncontrada.get());
         productoCatalogoRepository.save(productoNuevo);
 
         return 0;
     }
-
     // Buscar productos visibles por nombre
     public List<ProductoCatalogo> buscarPorNombre(Long idCatalogo, String nombre) {
         return productoCatalogoRepository.findByCatalogo_IdCatalogoAndNombreContainingIgnoreCaseAndVisibleTrue(idCatalogo, nombre);
@@ -145,7 +156,7 @@ public class ProductoCatalogoService {
 
         ProductoCatalogo producto = productoEncontrado.get();
         Catalogo catalogo = producto.getCatalogo();
-        String urlInventario = "http://localhost:8081/api/ecomarket/v1/productos/inventario/" + catalogo.getIdInventario() + "/producto/" + producto.getIdProductoInventario() + "/stock";
+        String urlInventario = "http://localhost:8081/api/ecomarket/v1/productos/inventario/" + catalogo.getIdInventario() + "/producto/" + producto.getIdProductoInventario();
 
         InventarioProductoDTO inventarioProducto = restTemplate.getForEntity(urlInventario, InventarioProductoDTO.class).getBody();
         
@@ -163,9 +174,10 @@ public class ProductoCatalogoService {
         detalle.setCategoria(producto.getCategoria().getNombre());
         detalle.setVisible(producto.isVisible());
         detalle.setStockDisponible(inventarioProducto.getStockActual());
-        detalle.setEstadoStock(inventarioProducto.getEstadoProd());
-        detalle.setDisponible(producto.isVisible() && inventarioProducto.getStockActual() > 0);
+        detalle.setEstadoStock(inventarioProducto.getEstadoProd()); 
 
+        detalle.setDisponible(producto.isVisible() && inventarioProducto.getStockActual() > 0);
+    
         return detalle;
     }
 }

@@ -6,7 +6,15 @@ import java.util.Optional;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.*;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.client.HttpClientErrorException;
 import org.springframework.web.client.RestClientException;
 
@@ -64,6 +72,8 @@ public class ProductoCatalogoController {
         if (res == 1) return ResponseEntity.status(404).body("Catálogo no encontrado");
         if (res == 2) return ResponseEntity.status(404).body("Categoría no encontrada");
         if (res == 3) return ResponseEntity.status(409).body("El producto ya existe en este catálogo");
+        if (res == 4) return ResponseEntity.status(400).body("Error: El ID de producto de inventario no existe en el inventario asignado a este catálogo");
+        if (res == 5) return ResponseEntity.status(503).body("No se pudo verificar el producto porque el servicio de Inventario está fuera de línea");  
 
         return ResponseEntity.internalServerError().build();
     }
@@ -152,6 +162,7 @@ public class ProductoCatalogoController {
             return ResponseEntity.status(404).body("El producto relacionado no existe en el inventario de la tienda");
             
         } catch (RestClientException error) {
+            error.printStackTrace();
             return ResponseEntity.status(503).body("No fue posible comunicarse con el servicio de inventario");
         }
     }
